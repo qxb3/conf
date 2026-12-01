@@ -22,7 +22,7 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 2, bezier = "smooth
 hl.animation({ leaf = "fadeIn",  enabled = true, speed = 2, bezier = "smooth" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 2, bezier = "smooth" })
 
-hl.animation({ leaf = "layers", enabled = true, speed = 2, bezier = "smooth", style = "slide" })
+hl.animation({ leaf = "layers", enabled = true, speed = 2, bezier = "smooth", style = "fade" })
 
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 2, bezier = "smooth", style = "slidevert" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2, bezier = "smooth", style = "slide" })
