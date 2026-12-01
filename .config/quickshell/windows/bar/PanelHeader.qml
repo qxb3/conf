@@ -11,6 +11,7 @@ Rectangle {
   id: root
 
   property string host: ""
+  property string screenName: ""
 
   implicitWidth: 468
   implicitHeight: row.implicitHeight + 32
@@ -92,12 +93,12 @@ Rectangle {
       icon: "power"
       iconColor: Colors.red
       onClicked: {
-        if (PowerState.open) {
+        if (PowerState.isOn(root.screenName)) {
           PowerState.open = false
           return
         }
         const p = powerButton.mapToItem(null, 0, 0)
-        PowerState.show(p.x + powerButton.width, p.y + powerButton.height + 8)
+        PowerState.show(p.x + powerButton.width, p.y + powerButton.height + 8, root.screenName)
       }
     }
   }

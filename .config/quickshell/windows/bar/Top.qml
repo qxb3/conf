@@ -93,6 +93,15 @@ ColumnLayout {
     onClicked: active ? BarState.open(0, topBox.screenName) : BarState.open(2, topBox.screenName)
   }
 
+  IconButton {
+    animated: true
+    Layout.alignment: Qt.AlignHCenter
+    icon: "blocks"
+    active: BarState.isOn(topBox.screenName, 3)
+    filled: active
+    onClicked: active ? BarState.open(0, topBox.screenName) : BarState.open(3, topBox.screenName)
+  }
+
   // Separator between the palette icon and the tray.
   Item {
     Layout.alignment: Qt.AlignHCenter

@@ -23,6 +23,7 @@ Singleton {
   // Image copies run one at a time, so each cached file is written before the next starts.
   property var copyQueue: []
   property var copying: null
+  property string copyDest: ""
 
   // Notifications that arrive during Do Not Disturb are held here and shown when DnD turns off.
   property var dndQueue: []
@@ -30,7 +31,10 @@ Singleton {
   function addEntry(e) {
     // Spotify track changes reuse one entry: the new one replaces the old by id.
     const existing = e.appName === "Spotify" ? entries.find(x => x.appName === "Spotify") : null
-    if (existing) e.id = existing.id
+    if (existing) {
+      e.id = existing.id
+      if (existing.image && existing.image.indexOf("file://" + cacheDir) === 0) Quickshell.execDetached(["rm", "-f", existing.image.slice(7)])
+    }
     entries = entries.filter(x => x.id !== e.id).concat([e])
     popups = [e].concat(popups.filter(p => p.id !== e.id))
     queueCopy(e)
@@ -103,7 +107,8 @@ Singleton {
     copyQueue = copyQueue.slice(1)
     const src = copying.image.replace(/^file:\/\//, "")
     const ext = (src.match(/\.(\w+)$/) || ["", "png"])[1]
-    copier.command = ["cp", "-f", src, cacheDir + "/" + copying.id + "." + ext]
+    copyDest = cacheDir + "/" + copying.id + "-" + Date.now() + "." + ext
+    copier.command = ["cp", "-f", src, copyDest]
     copier.running = true
   }
 
@@ -119,9 +124,7 @@ Singleton {
     onExited: exitCode => {
       if (exitCode === 0 && root.copying) {
         const e = root.copying
-        const src = e.image.replace(/^file:\/\//, "")
-        const ext = (src.match(/\.(\w+)$/) || ["", "png"])[1]
-        e.image = "file://" + root.cacheDir + "/" + e.id + "." + ext
+        e.image = "file://" + root.copyDest
         root.entries = root.entries.slice()
         root.save()
       }

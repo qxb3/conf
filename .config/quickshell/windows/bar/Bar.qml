@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Wayland
 
 import QtQuick
@@ -20,6 +21,29 @@ Scope {
       const name = Hyprland.focusedMonitor?.name ?? "DP-1"
       if (BarState.isOn(name, 1)) BarState.open(0, name)
       else BarState.open(1, name)
+    }
+  }
+
+  readonly property var spotify: Mpris.players.values.filter(p => p.identity.toLowerCase() === "spotify")[0] ?? null
+
+  // One notifier for the whole shell, not one per monitor. The short delay lets the art URL catch up with the title.
+  // The cover is saved under a hash of its URL, so tracks never share a file.
+  Connections {
+    target: spotify
+    ignoreUnknownSignals: true
+
+    function onPostTrackChanged() {
+      spotifyNotifyTimer.restart()
+    }
+  }
+
+  Timer {
+    id: spotifyNotifyTimer
+
+    interval: 400
+    onTriggered: {
+      if (!spotify || !spotify.trackTitle) return
+      Quickshell.execDetached(["sh", "-c", "f=\"$HOME/.cache/quickshell/spotify-art-$(printf %s \"$1\" | md5sum | cut -d' ' -f1).jpg\"; mkdir -p \"$(dirname \"$f\")\"; if [ -n \"$1\" ] && curl -sfL \"$1\" -o \"$f\"; then notify-send -a Spotify -i \"$f\" \"$2\" \"$3\"; else notify-send -a Spotify \"$2\" \"$3\"; fi", "sh", spotify.trackArtUrl, spotify.trackTitle, spotify.trackArtist])
     }
   }
 
@@ -86,7 +110,8 @@ Scope {
       readonly property bool sidebarOpen: BarState.expanded && BarState.activeScreen === modelData.name
       readonly property bool trayShown: TrayMenuState.open && TrayMenuState.screen === modelData.name
       readonly property bool volumeShown: VolumeState.open && VolumeState.screen === modelData.name
-      readonly property bool popupShown: PowerState.open || trayShown || volumeShown || calendar.isOpen
+      readonly property bool powerShown: PowerState.open && PowerState.screen === modelData.name
+      readonly property bool popupShown: powerShown || trayShown || volumeShown || calendar.isOpen
       WlrLayershell.keyboardFocus: (sidebarOpen && BarState.tab === 1) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
       // Only the panel, the sidebar, the open calendar and the open power menu take clicks.
@@ -216,9 +241,10 @@ Scope {
 
       // Power menu, floating under the power button.
       PowerMenu {
+        screenName: modelData.name
         id: powerMenu
 
-        visible: PowerState.open || opacity > 0
+        visible: powerShown || opacity > 0
       }
 
       // Click area for the power menu, only present while it is shown.
@@ -227,8 +253,8 @@ Scope {
 
         x: powerMenu.x
         y: powerMenu.y
-        width: PowerState.open ? powerMenu.width : 0
-        height: PowerState.open ? powerMenu.height : 0
+        width: powerShown ? powerMenu.width : 0
+        height: powerShown ? powerMenu.height : 0
       }
 
       // Tray app menu, opened by right-clicking a tray icon.

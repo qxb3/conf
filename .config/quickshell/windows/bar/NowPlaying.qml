@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 
 import QtQuick
@@ -22,6 +23,29 @@ Item {
   property string lastKey: trackKey
   property int dir: 1
   property real lastPress: 0
+  property bool showCava: false
+  readonly property int barCount: 8
+  property var bars: []
+
+  // Keeps the bars alive for the slide-out, then drops the last frame.
+  onShowCavaChanged: if (!showCava) hold.restart()
+
+  Timer {
+    id: hold
+
+    interval: 400
+    onTriggered: root.bars = []
+  }
+
+  // Cava only runs while the visualizer is showing.
+  Process {
+    running: root.showCava
+    command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
+
+    stdout: SplitParser {
+      onRead: line => root.bars = line.split(";").filter(s => s !== "").map(Number)
+    }
+  }
 
   // Position only updates on signal, so emit it every 500ms while a player exists.
   Timer {
@@ -29,17 +53,6 @@ Item {
     running: root.player !== null
     repeat: true
     onTriggered: root.player?.positionChanged()
-  }
-
-  // Sends a notify-send on every Spotify track change. It goes through our own server, so it shows as a popup and in the sidebar.
-  Connections {
-    target: root.player
-    ignoreUnknownSignals: true
-
-    function onPostTrackChanged() {
-      if (!root.player || !root.player.trackTitle) return
-      Quickshell.execDetached(["sh", "-c", "f=\"$HOME/.cache/quickshell/spotify-art.jpg\"; mkdir -p \"$(dirname \"$f\")\"; if [ -n \"$1\" ] && curl -sfL \"$1\" -o \"$f\"; then notify-send -a Spotify -i \"$f\" \"$2\" \"$3\"; else notify-send -a Spotify \"$2\" \"$3\"; fi", "sh", root.player.trackArtUrl, root.player.trackTitle, root.player.trackArtist])
-    }
   }
 
   function fmt(s) {
@@ -130,12 +143,62 @@ Item {
           border.width: 1
           border.color: Colors.border
 
+          clip: true
+
           Image {
-            anchors.fill: parent
-            anchors.margins: 1
+            y: 1
+            x: root.showCava ? -parent.width : 1
+            width: parent.width - 2
+            height: parent.height - 2
             source: root.artSource
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+
+            Behavior on x {
+              NumberAnimation { duration: 380; easing.type: Easing.InOutCubic }
+            }
+          }
+
+          // Bars only exist while the visualizer is showing or sliding out.
+          Loader {
+            id: visualizer
+
+            readonly property int gap: 3
+
+            y: 1
+            x: root.showCava ? 1 : parent.width
+            width: parent.width - 2
+            height: parent.height - 2
+            active: root.showCava || hold.running
+
+            Behavior on x {
+              NumberAnimation { duration: 380; easing.type: Easing.InOutCubic }
+            }
+
+            sourceComponent: Item {
+              Repeater {
+                model: root.barCount
+
+                Rectangle {
+                  required property int index
+
+                  readonly property real level: root.bars[index] ?? 0
+                  readonly property real barWidth: (visualizer.width - 16 - visualizer.gap * (root.barCount - 1)) / root.barCount
+
+                  x: 8 + index * (barWidth + visualizer.gap)
+                  width: barWidth
+                  height: Math.max(2, (visualizer.height - 16) * level / 100)
+                  y: visualizer.height - 8 - height
+                  color: Colors.primary
+                }
+              }
+            }
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.showCava = !root.showCava
           }
         }
 
