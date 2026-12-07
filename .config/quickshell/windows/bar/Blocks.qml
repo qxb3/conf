@@ -68,8 +68,27 @@ Item {
     ]
   }
 
-  function randomPiece() {
-    const cells = shapes[Math.floor(Math.random() * shapes.length)]
+  function fillRatio(b) {
+    let n = 0
+    for (let i = 0; i < b.length; i++) if (b[i] !== 0) n++
+    return n / (size * size)
+  }
+
+  function shapeWeight(n, fill) {
+    if (fill >= 0.7) return n <= 3 ? 4 : (n >= 6 ? 0.1 : 1)
+    if (fill >= 0.5) return n <= 3 ? 2.5 : (n >= 6 ? 0.3 : 1)
+    return n >= 6 ? 0.5 : 1
+  }
+
+  function randomPiece(fill) {
+    const weights = shapes.map(s => shapeWeight(s.length, fill))
+    let roll = Math.random() * weights.reduce((a, b) => a + b, 0)
+    let idx = 0
+    for (; idx < weights.length - 1; idx++) {
+      roll -= weights[idx]
+      if (roll <= 0) break
+    }
+    const cells = shapes[idx]
     let w = 0
     let h = 0
     cells.forEach(c => {
@@ -100,12 +119,41 @@ Item {
     return false
   }
 
-  // A fresh set always has at least one piece that fits, so a game never ends on the deal itself.
+  // Board after placing p at (gx, gy) and clearing any full rows and columns.
+  function applyPiece(b, p, gx, gy) {
+    const nb = b.slice()
+    p.cells.forEach(c => nb[(gy + c[1]) * size + gx + c[0]] = 1)
+    const f = findFull(nb)
+    f.rows.forEach(y => { for (let x = 0; x < size; x++) nb[y * size + x] = 0 })
+    f.cols.forEach(x => { for (let y = 0; y < size; y++) nb[y * size + x] = 0 })
+    return nb
+  }
+
+  // True when some order and placement lets every piece in ps go down.
+  function solvable(b, ps) {
+    if (ps.length === 0) return true
+    for (let i = 0; i < ps.length; i++) {
+      const rest = ps.filter((_, j) => j !== i)
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++)
+          if (fitsOn(b, ps[i], x, y) && solvable(applyPiece(b, ps[i], x, y), rest)) return true
+    }
+    return false
+  }
+
+  // Weighted by how full the board is, and only dealt when all three pieces can be placed in some order.
   function newPieces() {
+    const fill = fillRatio(board)
     let set = []
-    for (let tries = 0; tries < 30; tries++) {
-      set = [randomPiece(), randomPiece(), randomPiece()]
-      if (set.some(p => canPlaceAnywhere(p))) break
+    for (let tries = 0; tries < 40; tries++) {
+      set = [randomPiece(fill), randomPiece(fill), randomPiece(fill)]
+      if (solvable(board, set)) break
+    }
+    if (!set.some(p => canPlaceAnywhere(p))) {
+      for (let tries = 0; tries < 30; tries++) {
+        set = [randomPiece(fill), randomPiece(fill), randomPiece(fill)]
+        if (set.some(p => canPlaceAnywhere(p))) break
+      }
     }
     pieces = set
   }

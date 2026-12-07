@@ -11,6 +11,9 @@ Item {
 
   property var wallpapers: []
 
+  // Built-in welp transitions, picked at random on every click.
+  readonly property var transitions: ["fade", "wipe", "slide", "circle", "dissolve", "ripple", "zoom", "blinds"]
+
   // Lists the wallpaper folder once when the tab is created, keeping only image files.
   Process {
     running: true
@@ -71,7 +74,14 @@ Item {
           cursorShape: Qt.PointingHandCursor
           onClicked: {
             BarState.expanded = false
-            Quickshell.execDetached(["sh", "-c", "sleep 0.25; awww img \"$1\" -o HDMI-A-1 --transition-type wipe --transition-angle 40 --transition-duration 2 --transition-fps 60 & sleep 0.25; awww img \"$1\" -o DP-1 --transition-type wipe --transition-angle 40 --transition-duration 2 --transition-fps 60; wait", "sh", modelData])
+            const transition = root.transitions[Math.floor(Math.random() * root.transitions.length)]
+
+            // The login script restores this, since the welp daemon keeps no state.
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.cache/welp\" && printf %s \"$1\" > \"$HOME/.cache/welp/last-wallpaper\"", "sh", modelData])
+
+            // One call covers every output; a random origin only matters for the
+            // radial transitions (circle, ripple), the others ignore it.
+            Quickshell.execDetached(["welp", "set", modelData, "--transition", transition, "--origin", "random"])
           }
         }
       }
