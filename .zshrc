@@ -64,3 +64,6 @@ export PATH=./node_modules/.bin:./vendor/bin:$PATH
 export PATH=$PATH:/opt/android-sdk/platform-tools
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# cdm: bare `cdm` picks a directory and cds there (args go to the binary)
+command -v cdm >/dev/null && eval "$(cdm init zsh)"
