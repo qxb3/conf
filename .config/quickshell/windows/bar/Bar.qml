@@ -89,8 +89,9 @@ Scope {
     }
   }
 
+  // The bar shows on every monitor except EXTDP-1.
   Variants {
-    model: Quickshell.screens
+    model: Quickshell.screens.filter(s => s.name !== "EXTDP-1")
 
     PanelWindow {
       required property ShellScreen modelData

@@ -87,6 +87,8 @@ Singleton {
     saved.items = entries.map(e => ({
       id: e.id,
       appName: e.appName,
+      appIcon: e.appIcon,
+      desktopEntry: e.desktopEntry,
       summary: e.summary,
       body: e.body,
       image: e.image,
@@ -164,6 +166,8 @@ Singleton {
       const e = {
         id: String(Date.now()) + Math.random().toString(36).slice(2),
         appName: notification.appName,
+        appIcon: notification.appIcon,
+        desktopEntry: notification.desktopEntry,
         summary: notification.summary,
         body: notification.body,
         image: notification.image,

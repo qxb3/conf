@@ -111,36 +111,6 @@ Item {
       }
     }
 
-    // Page 3: block game. Only built while its tab is open on this monitor, plus a short hold so the slide-out still shows it.
-    // The game state lives in BlocksState, so unloading does not lose the running game.
-    Loader {
-      id: blocksLoader
-
-      readonly property bool want: BarState.activeScreen === root.screenName && BarState.tab === 3
-
-      onWantChanged: if (!want) blocksHold.restart()
-
-      active: want || blocksHold.running
-      width: stage.width
-      height: stage.height
-      x: (3 - BarState.tab) * stage.width
-
-      Behavior on x {
-        enabled: !BarState.snapTabs
-        NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.8, 0.3, 1, 1, 1] }
-      }
-
-      Timer {
-        id: blocksHold
-
-        interval: 300
-      }
-
-      sourceComponent: Blocks {
-        screenName: root.screenName
-      }
-    }
-
     // Page 1: app launcher.
     AppLauncher {
       screenName: root.screenName
